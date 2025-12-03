@@ -23,18 +23,38 @@ visualize.
 """
 
 
-def depth_first_search(graph, start, goal):
-    """Depth First Search (DFS) algorithm. This algorithm is optional for P3.
-    Args:
-        graph: The graph class.
-        start: Start cell as a Cell object.
-        goal: Goal cell as a Cell object.
-    """
-    graph.init_graph()  # Make sure all the node values are reset.
+def depth_first_search(graph, start: Cell, goal: Cell) -> list:
+    graph.init_graph()
 
-    """TODO (P3): Implement DFS (optional)."""
+    if (not graph.is_cell_in_bounds(start.i, start.j)) or (not graph.is_cell_in_bounds(goal.i, goal.j)):
+        return []
+    if (graph.check_collision(start.i, start.j)) or (graph.check_collision(goal.i, goal.j)):
+        return []
 
-    # If no path was found, return an empty list.
+    stack = [start]
+    
+    graph.set_visited(start.i, start.j, True)
+    graph.set_parent(start.i, start.j, None)
+    graph.visited_cells.append(start)
+
+    while stack:
+        current = stack.pop()
+
+        if current.i == goal.i and current.j == goal.j:
+            return trace_path(current, graph)
+
+        for ni, nj in graph.find_neighbors(current.i, current.j):
+            neighbor = Cell(ni, nj)
+
+            if not graph.is_visited(ni, nj):
+                graph.set_visited(ni, nj, True)
+                
+                graph.set_parent(ni, nj, current)
+
+                graph.visited_cells.append(neighbor)
+                
+                stack.append(neighbor)
+
     return []
 
 

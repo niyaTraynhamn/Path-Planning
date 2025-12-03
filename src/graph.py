@@ -20,14 +20,14 @@ class GridGraph:
 
         Args:
             file_path: Path to the map file to load. If provided, all other map
-                       properties are loaded from this file.
+                        properties are loaded from this file.
             width: Map width in cells.
             height: Map height in cells.
             origin: The (x, y) coordinates in meters of the cell (0, 0).
             meters_per_cell: Size in meters of one cell.
             cell_odds: List of length width * height containing the odds each
-                       cell is occupied, in range [127, -128]. High values are
-                       more likely to be occupied.
+                        cell is occupied, in range [127, -128]. High values are
+                        more likely to be occupied.
             collision_radius: The radius to consider when computing collisions in meters.
             threshold: Cells above this value are considered to be in collision.
         """
@@ -44,6 +44,10 @@ class GridGraph:
         self.threshold = threshold
         self.set_collision_radius(collision_radius)
         self.visited_cells = []  # Stores which cells have been visited in order for visualization.
+        
+        # Initialize the private attributes here as None before init_graph is called
+        self._parents = None
+        self._visited = None
 
         # TODO: Define any additional member variables to store node data.
 
@@ -154,8 +158,29 @@ class GridGraph:
         """Returns a Cell object representing the parent of the given cell, or
         None if the node has no parent. This function is used to trace back the
         path after graph search."""
-        # TODO (P3): Return the parent of the node at the cell.
-        return None
+        # Return the parent stored in the parents array, if initialized.
+        try:
+            return self._parents[cell.j, cell.i]
+        except Exception:
+            return None
+               
+    def is_visited(self, i, j):
+        """Checks if the cell (i, j) has been visited."""
+        if self._visited is not None and self.is_cell_in_bounds(i, j):
+            return self._visited[j, i]
+        return False
+
+    def set_visited(self, i, j, value: bool):
+        """Marks the cell (i, j) as visited or unvisited."""
+        if self._visited is not None and self.is_cell_in_bounds(i, j):
+            self._visited[j, i] = value
+
+    def set_parent(self, i, j, parent_cell):
+        """Sets the parent of the cell (i, j) for path tracing."""
+        if self._parents is not None and self.is_cell_in_bounds(i, j):
+            self._parents[j, i] = parent_cell
+
+    # ---------------------------------------------------
 
     def init_graph(self):
         """Initializes the node data in the graph in preparation for graph search.
@@ -166,15 +191,27 @@ class GridGraph:
         values, like the distances and the nodes."""
         self.visited_cells = []  # Reset visited cells for visualization.
 
-        # TODO (P3): Initialize your graph nodes.
+        # Initialize parent and visited arrays used by the search algorithms.
+        # Parents are stored as Cell objects or None. Visited is a boolean mask.
+        if hasattr(self, 'width') and hasattr(self, 'height'):
+            self._parents = np.full((self.height, self.width), None, dtype=object)
+            self._visited = np.zeros((self.height, self.width), dtype=bool)
+        else:
+            self._parents = None
+            self._visited = None
 
     def find_neighbors(self, i, j):
         """Returns a list of the neighbors of the given cell. This should not
         include any cells outside of the bounds of the graph."""
         nbrs = []
-        # TODO (P3): Return a list of the indices of all the neighbors of the node
-        # at cell (i, j). You should not include any cells that are outside of the
-        # bounds of the graph.
+        # 4-connected neighbors: left, right, up, down
+        candidates = [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+        for ni, nj in candidates:
+            if not self.is_cell_in_bounds(ni, nj):
+                continue
+            # Skip cells that are in collision for the robot given its radius.
+            if self.check_collision(ni, nj):
+                continue
+            nbrs.append((ni, nj))
 
-        # HINT: The function is_cell_in_bounds() might come in handy.
         return nbrs
